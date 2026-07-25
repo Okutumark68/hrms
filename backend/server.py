@@ -344,7 +344,8 @@ async def list_attendance(user=Depends(get_current_user), day: str = "", office:
 async def attendance_trend(user=Depends(get_current_user)):
     ids = await visible_employee_ids(user)
     q = scoped_filter_for_ids(ids)
-    days = [(date.today() - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+    days = [(date.today() - timedelta(days=i)) for i in range(19, -1, -1)]
+    days = [d.isoformat() for d in days if d.weekday() < 5][-14:]
     out = []
     for d in days:
         recs = await db.attendance_records.find({**q, "date": d}, {"status": 1}).to_list(500)
@@ -393,8 +394,10 @@ async def dashboard(user=Depends(get_current_user)):
     workforce = await db.employees.count_documents(emp_q or {})
     lq = scoped_filter_for_ids(ids)
     pending_leave = await db.leave_requests.count_documents({**lq, "status": "pending"})
-    today = date.today().isoformat()
-    recs = await db.attendance_records.find({**lq, "date": today}, {"status": 1}).to_list(500)
+    ref = date.today()
+    while ref.weekday() >= 5:
+        ref -= timedelta(days=1)
+    recs = await db.attendance_records.find({**lq, "date": ref.isoformat()}, {"status": 1}).to_list(500)
     present = len([r for r in recs if r["status"] in ("present", "late", "remote")])
     presence_rate = round(present / workforce * 100) if workforce else 0
     by_office = []

@@ -189,7 +189,7 @@ async def main():
     await db.leave_requests.insert_many(reqs)
 
     att = []
-    for d_off in range(14):
+    for d_off in range(21):
         d = date.today() - timedelta(days=d_off)
         if d.weekday() >= 5:
             continue

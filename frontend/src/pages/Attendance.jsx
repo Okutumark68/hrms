@@ -11,7 +11,8 @@ export default function Attendance() {
   const { user } = useUser();
   const qc = useQueryClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [day, setDay] = useState(today);
+  const lastWorkday = (() => { const d = new Date(); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })();
+  const [day, setDay] = useState(lastWorkday);
   const [office, setOffice] = useState("");
   const [status, setStatus] = useState("");
 
