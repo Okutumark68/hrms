@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Pencil, X, GitBranch, ScrollText } from "lucide-react";
+import { Plus, Trash2, Pencil, X, GitBranch, ScrollText, Landmark } from "lucide-react";
 import { toast } from "sonner";
 import api from "../lib/api";
 import { useUser } from "../context/UserContext";
@@ -8,6 +8,55 @@ import { ROLE_LABELS, fmtDate } from "../components/shared";
 
 const inputCls = "w-full px-3.5 py-2.5 rounded-xl border border-[#E6EBE6] bg-white text-[13px] outline-none focus:border-[#17936A] transition-colors";
 const ROLES = ["HOD", "HR", "GM", "MD", "CHIEF_HR"];
+
+const RATE_LABELS = { ssnit: "SSNIT (employee)", paye: "PAYE (flat placeholder)", pension: "Pension (employee)", nhf: "National Housing Fund" };
+
+function StatutoryRates() {
+  const qc = useQueryClient();
+  const { data: configs = [] } = useQuery({ queryKey: ["statutory"], queryFn: async () => (await api.get("/admin/statutory")).data });
+  const [drafts, setDrafts] = useState({});
+  const mut = useMutation({
+    mutationFn: async ({ country, rates }) => (await api.put(`/admin/statutory/${country}`, { rates })).data,
+    onSuccess: (_, v) => { toast.success(`${v.country === "GH" ? "Ghana" : "Nigeria"} rates saved — applied to future payroll runs`); qc.invalidateQueries({ queryKey: ["statutory"] }); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Save failed"),
+  });
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" data-testid="admin-statutory-rates">
+      {configs.map((c) => {
+        const country = c.key.replace("statutory_", "");
+        const rates = drafts[country] || c.rates;
+        return (
+          <div key={c.key} className="sg-card p-5" data-testid={`statutory-card-${country}`}>
+            <div className="flex items-center gap-2 mb-1 font-extrabold text-[14.5px]">
+              <Landmark size={16} className="text-[#17936A]" />
+              {country === "GH" ? "🇬🇭 Ghana (GHS)" : "🇳🇬 Nigeria (NGN)"}
+            </div>
+            <div className="text-[11.5px] text-[#9BA6A0] font-semibold mb-4">Placeholder statutory rates — enter as decimals (0.055 = 5.5%). Applies to the next payroll run.</div>
+            <div className="space-y-3">
+              {Object.entries(rates).map(([k, v]) => (
+                <div key={k} className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <div className="text-[12.5px] font-bold">{RATE_LABELS[k] || k.toUpperCase()}</div>
+                    <div className="text-[11px] text-[#9BA6A0]">Currently {(Number(v) * 100).toFixed(2)}%</div>
+                  </div>
+                  <input data-testid={`rate-input-${country}-${k}`} type="number" step="0.001" min="0" max="1" value={v}
+                    onChange={(e) => setDrafts({ ...drafts, [country]: { ...rates, [k]: e.target.value } })}
+                    className="w-28 px-3 py-2 rounded-xl border border-[#E6EBE6] text-[13px] font-bold text-right outline-none focus:border-[#17936A] transition-colors" />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end mt-4">
+              <button data-testid={`save-rates-${country}`} onClick={() => mut.mutate({ country, rates })} disabled={mut.isPending || !drafts[country]}
+                className="px-5 py-2.5 rounded-full text-white text-[13px] font-bold disabled:opacity-50 hover:opacity-90 transition-opacity" style={{ background: "#17936A" }}>
+                Save {country === "GH" ? "Ghana" : "Nigeria"} Rates
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Admin() {
   const { user } = useUser();
@@ -45,7 +94,7 @@ export default function Admin() {
     );
   }
 
-  const tabs = [["leave-types", "Leave Types"], ["roles", "Roles & Scope"], ["workflows", "Approval Workflows"], ["audit", "Audit Log"]];
+  const tabs = [["leave-types", "Leave Types"], ["roles", "Roles & Scope"], ["workflows", "Approval Workflows"], ["rates", "Payroll Rates"], ["audit", "Audit Log"]];
 
   return (
     <div className="space-y-5" data-testid="admin-page">
@@ -131,6 +180,8 @@ export default function Admin() {
           ))}
         </div>
       )}
+
+      {tab === "rates" && <StatutoryRates />}
 
       {tab === "audit" && (
         <div className="sg-card overflow-hidden" data-testid="admin-audit-log">

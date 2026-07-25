@@ -1,10 +1,49 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Users, CalendarClock, Activity, Gauge, Megaphone, ArrowUpRight } from "lucide-react";
+import { Users, CalendarClock, Activity, Gauge, Megaphone, ArrowUpRight, Plus, X } from "lucide-react";
+import { toast } from "sonner";
 import api from "../lib/api";
 import { useUser } from "../context/UserContext";
 import { Avatar, StatusPill, fmtDate } from "../components/shared";
+
+const inputCls = "w-full px-3.5 py-2.5 rounded-xl border border-[#E6EBE6] bg-white text-[13px] outline-none focus:border-[#17936A] transition-colors";
+
+function AnnouncementComposer({ onClose }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ title: "", body: "", office_id: "" });
+  const { data: meta } = useQuery({ queryKey: ["meta"], queryFn: async () => (await api.get("/meta")).data });
+  const mut = useMutation({
+    mutationFn: async () => (await api.post("/announcements", { ...form, office_id: form.office_id || null })).data,
+    onSuccess: () => { toast.success("Announcement posted"); qc.invalidateQueries({ queryKey: ["dashboard"] }); onClose(); },
+    onError: (e) => toast.error(e.response?.data?.detail || "Failed to post"),
+  });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+      <div className="relative w-full max-w-md sg-card p-6 shadow-2xl fade-up" data-testid="announcement-composer-modal">
+        <button onClick={onClose} className="absolute top-5 right-5 text-[#9BA6A0]" data-testid="close-composer-btn"><X size={18} /></button>
+        <div className="text-[16px] font-extrabold mb-4">New Announcement</div>
+        <div className="space-y-3">
+          <input data-testid="ann-title-input" className={inputCls} placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          <textarea data-testid="ann-body-input" rows={4} className={inputCls} placeholder="Write your announcement…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+          <select data-testid="ann-office-select" className={inputCls} value={form.office_id} onChange={(e) => setForm({ ...form, office_id: e.target.value })}>
+            <option value="">All offices (company-wide)</option>
+            {(meta?.offices || []).map((o) => <option key={o.id} value={o.id}>{o.name} only</option>)}
+          </select>
+        </div>
+        <div className="flex justify-end gap-2 mt-5">
+          <button onClick={onClose} className="px-4 py-2.5 rounded-full border border-[#E6EBE6] text-[13px] font-bold">Cancel</button>
+          <button data-testid="post-announcement-btn" onClick={() => mut.mutate()} disabled={mut.isPending || !form.title || !form.body}
+            className="px-5 py-2.5 rounded-full text-white text-[13px] font-bold disabled:opacity-50" style={{ background: "#17936A" }}>
+            {mut.isPending ? "Posting…" : "Post"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const DONUT_COLORS = ["#17936A", "#3B6FD1", "#E9A23B"];
 
@@ -27,6 +66,7 @@ function Kpi({ icon: Icon, label, value, sub, color, testId }) {
 
 export default function Dashboard() {
   const { user } = useUser();
+  const [showComposer, setShowComposer] = useState(false);
   const { data } = useQuery({ queryKey: ["dashboard", user.id], queryFn: async () => (await api.get("/dashboard")).data });
   const { data: trend = [] } = useQuery({ queryKey: ["trend", user.id], queryFn: async () => (await api.get("/attendance/trend")).data });
   if (!data) return <div className="text-[#9BA6A0] font-semibold" data-testid="dashboard-loading">Loading dashboard…</div>;
@@ -114,6 +154,12 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 mb-3">
             <Megaphone size={16} className="text-[#17936A]" />
             <div className="font-bold text-[15px]">Announcements</div>
+            {["HR", "GM", "CHIEF_HR", "MD"].includes(user.role) && (
+              <button data-testid="compose-announcement-btn" onClick={() => setShowComposer(true)}
+                className="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-full text-[11.5px] font-bold text-white hover:opacity-90 transition-opacity" style={{ background: "#17936A" }}>
+                <Plus size={12} /> New
+              </button>
+            )}
           </div>
           <div className="space-y-3">
             {data.announcements.map((a) => (
@@ -126,6 +172,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      {showComposer && <AnnouncementComposer onClose={() => setShowComposer(false)} />}
     </div>
   );
 }

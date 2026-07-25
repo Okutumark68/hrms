@@ -20,9 +20,9 @@ Configuration-driven, role-aware HR Management System for Sambus Geospatial acro
 ## Implemented (June 2026)
 - All v1 features: dashboard KPIs/charts/queue/announcements; directory with filters/drawer/add/export CSV; leave tabs + approve/reject + audit; leave form with handover rows, balance ring, approval route; draft save+submit; attendance log/check-in-out/trend; payroll runs + payslips + bank file CSV + run payroll (statutory placeholder rates in configs); My Space; Admin (leave types CRUD, roles & scope, workflow builder, audit log); mock switcher; scope enforcement incl. corporate privacy.
 - Testing: iteration_1 — 26/26 backend pytest pass, frontend smoke 100%. Regression suite: /app/backend/tests/test_hrms.py.
+- Feature batch 2 (June 2026): Statutory Rate Editor (Admin → Payroll Rates tab, GET/PUT /api/admin/statutory[/{country}], Chief HR edits GH/NG rates applied to next payroll run); Announcement Composer (Dashboard "New" button for HR/GM/CHIEF_HR/MD, office-scoped or company-wide, POST /api/announcements); Leave Form Print/PDF (Print Form button in leave detail drawer → printable Sambus form with applicant/leave/handover/approval sections + signature lines, src/lib/printLeaveForm.js, browser print-to-PDF). All verified via curl + screenshots.
 
 ## Backlog / Next
-- P1: Notifications bell wired to real events; announcement composer UI; SLA breach highlighting in approvals queue
+- P1: Notifications bell wired to real events; SLA breach highlighting in approvals queue
 - P2: Entra ID SSO (deferred per spec), avatar/attachment uploads (object storage), email delivery, biometric integration
-- P2: Statutory rate editor UI in Admin (rates live in configs collection, editable via DB only currently)
 - Known minor: Recharts initial-size console warning (benign)

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Plus, Check, X, CircleDot } from "lucide-react";
+import { Plus, Check, X, CircleDot, Printer } from "lucide-react";
+import { printLeaveForm } from "../lib/printLeaveForm";
 import { toast } from "sonner";
 import api from "../lib/api";
 import { useUser } from "../context/UserContext";
@@ -192,7 +193,13 @@ export default function Leave() {
             <button onClick={() => setDetail(null)} className="absolute top-5 right-5 text-[#9BA6A0]" data-testid="close-leave-drawer"><X size={18} /></button>
             <div className="text-[17px] font-extrabold">{detail.leave_type_name}</div>
             <div className="text-[13px] text-[#9BA6A0] font-semibold">{detail.employee_name} · {detail.staff_id}</div>
-            <div className="mt-2"><StatusPill status={detail.status} /></div>
+            <div className="mt-2 flex items-center gap-3">
+              <StatusPill status={detail.status} />
+              <button data-testid="print-leave-form-btn" onClick={() => printLeaveForm(detail)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E6EBE6] text-[11.5px] font-bold text-[#5B665F] hover:border-[#17936A] hover:text-[#17936A] transition-colors">
+                <Printer size={13} /> Print Form
+              </button>
+            </div>
             <div className="mt-5 space-y-2.5">
               {[["Period", `${fmtDate(detail.start_date)} → ${fmtDate(detail.end_date)}`], ["Days", detail.days], ["Reason", detail.reason || "—"], ["Contact", detail.contact_during_leave || "—"], ["Workflow", detail.workflow_name]].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2 border-b border-[#F2F6F2]">

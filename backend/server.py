@@ -559,6 +559,25 @@ async def update_workflow(wf_key: str, body: WorkflowBody, user=Depends(get_curr
     await audit(user, "config.workflow.update", "workflow", wf_key, body.name)
     return {"ok": True}
 
+@api_router.get("/admin/statutory")
+async def get_statutory(user=Depends(get_current_user)):
+    if user["role"] not in ("CHIEF_HR", "HR", "MD", "GM"):
+        raise HTTPException(403, "Restricted")
+    return await db.configs.find({"key": {"$in": ["statutory_GH", "statutory_NG"]}}, NO_ID).to_list(5)
+
+class StatutoryBody(BaseModel):
+    rates: dict
+
+@api_router.put("/admin/statutory/{country}")
+async def update_statutory(country: str, body: StatutoryBody, user=Depends(get_current_user)):
+    require_admin(user)
+    if country not in ("GH", "NG"):
+        raise HTTPException(400, "Invalid country")
+    rates = {k: float(v) for k, v in body.rates.items()}
+    await db.configs.update_one({"key": f"statutory_{country}"}, {"$set": {"rates": rates}}, upsert=True)
+    await audit(user, "config.statutory.update", "config", f"statutory_{country}", str(rates))
+    return {"ok": True, "rates": rates}
+
 @api_router.get("/admin/audit-logs")
 async def audit_logs(user=Depends(get_current_user)):
     if user["role"] not in ("CHIEF_HR", "MD"):
