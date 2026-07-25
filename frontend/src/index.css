@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: #E7ECE7;
+    color: #16241F;
+}
+
+:root {
+    --sg-green: #17936A;
+    --sg-green-light: #1BA478;
+    --sg-green-dark: #127A56;
+    --sg-bg: #E7ECE7;
+    --sg-border: #E6EBE6;
+    --sg-text: #16241F;
+    --sg-muted: #9BA6A0;
+    --sg-amber: #E9A23B;
+    --sg-red: #D14343;
+    --sg-blue: #3B6FD1;
+}
+
+@layer base {
+    :root {
+        --background: 108 11% 92%;
+        --foreground: 154 24% 11%;
+        --card: 0 0% 100%;
+        --card-foreground: 154 24% 11%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 154 24% 11%;
+        --primary: 160 73% 33%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 108 11% 95%;
+        --secondary-foreground: 154 24% 11%;
+        --muted: 108 11% 95%;
+        --muted-foreground: 150 6% 63%;
+        --accent: 160 40% 94%;
+        --accent-foreground: 160 73% 25%;
+        --destructive: 0 60% 54%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 108 12% 91%;
+        --input: 108 12% 88%;
+        --ring: 160 73% 33%;
+        --radius: 0.75rem;
+    }
+}
+
+@layer base {
+    * { @apply border-border; }
+}
+
+.sg-card {
+    @apply bg-white rounded-2xl border;
+    border-color: var(--sg-border);
+}
+
+.sg-pill {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold;
+}
+
+.sg-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.sg-scroll::-webkit-scrollbar-thumb { background: #cfd8cf; border-radius: 3px; }
+
+::selection { background: #17936A; color: white; }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.35s ease-out both; }
+
+@layer base {
+    [data-debug-wrapper="true"] { display: contents !important; }
+    [data-debug-wrapper="true"] > * {
+        margin: inherit; padding: inherit; gap: inherit;
+    }
+}
